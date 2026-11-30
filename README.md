@@ -1,9 +1,9 @@
 # Autonomous Solar Garden Controller
 
 An ESP32 (LILYGO T-Display) program to water two plant zones on solar and battery power.
-I'm building this with Scientists for a Sustainable World at Brown.
+Being built with Scientists for a Sustainable World at Brown.
 
-**Status:** early. The code is written, but I haven't built or tested the hardware yet.
+**Status:** early. The code is written, but the hardware hasn't been built or tested yet.
 
 ## What the code does
 
@@ -53,4 +53,4 @@ Settings at the top of the file:
 - [ ] Measure current while asleep, sensing and pumping
 - [ ] Draw the schematic in KiCad
 
-I used Claude to help review the code and fix bugs.
+
