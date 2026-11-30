@@ -8,12 +8,12 @@
 #include "driver/gpio.h"
 #include "esp_sleep.h"
 
-// ---- settings ----
+// settings
 #define DEMO_MODE 1          // 1 = time runs 60x faster so I'm not waiting forever
 #define SHOW_ON_TIMER_WAKE 1 // 0 = screen only turns on for a reset or button press (saves power)
 #define USB_TEST 0           // set to 1 ONLY when on USB with no battery, skips the battery check
 
-// ---- pins ----
+// pins
 #define ZONES 2
 const uint8_t SOIL_PIN[ZONES] = {32, 33};
 const uint8_t PUMP_PIN[ZONES] = {26, 27};
@@ -23,18 +23,18 @@ const uint8_t PUMP_PIN[ZONES] = {26, 27};
 #define PIN_BTN_R      35    // right button on the board
 #define PIN_BL          4    // screen backlight
 
-// Raw readings in dry air and in water. Placeholders until I can calibrate real sensors.
+// Raw readings in dry air and in water. These are just placeholders until I can calibrate real sensors.
 int calDry[ZONES] = {3000, 3000};
 int calWet[ZONES] = {1300, 1300};
 
-// ---- watering rules ----
+// watering rules!
 const int      MOIST_ON_PCT   = 35;         // start watering below this
 const int      MOIST_OFF_PCT  = 55;         // stop once it gets up to this
 const uint32_t PULSE_MS       = 5000;       // one pump burst
 const uint32_t SOAK_SLEEP_S   = 5 * 60;     // let the water sink in before checking again
 const uint32_t MAX_PUMP_MS_PER_DAY = 60000; // per zone, so a bad sensor can't flood anything
 
-// ---- timing and power ----
+// timing 
 const uint32_t SLEEP_S          = 30 * 60;  // normal gap between checks
 const uint32_t DAY_S            = 86400;
 const uint16_t BAT_LOCKOUT_MV   = 3600;     // below this: no pumping, no screen
@@ -65,7 +65,7 @@ bool  batOK = true;
 int   batMv = 0;
 uint32_t sleepPlanS = 0;
 
-// ---- helpers ----
+// helpers 
 
 // The ESP32 clock keeps counting during deep sleep, so this tells me how much time really passed
 uint32_t nowS() {
@@ -129,7 +129,7 @@ void pulsePump(int z, uint32_t ms) {
   digitalWrite(PUMP_PIN[z], LOW);
 }
 
-// ---- deciding when to water ----
+// deciding when to water 
 void runControl() {
   for (int z = 0; z < ZONES; z++) {
     pumpedLastCheck[z] = false;
@@ -166,7 +166,7 @@ uint32_t computeSleepS() {
   return max(s, (uint32_t)5);
 }
 
-// ---- screen ----
+// screen
 void displayInit() {
   tft.init();
   tft.setRotation(1);                       // 240 x 135 landscape
@@ -235,7 +235,7 @@ void drawDashboard() {
   tft.drawString(b, 4, 116, 2);
 }
 
-// ---- sleep ----
+// sleep 
 void goToSleep(uint32_t s) {
   // hold the outputs low so nothing turns on by itself while asleep
   for (int z = 0; z < ZONES; z++) {
