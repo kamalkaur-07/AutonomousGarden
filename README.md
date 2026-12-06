@@ -53,7 +53,7 @@ pio run -t upload
 pio device monitor
 ```
 
-Prefer the Arduino IDE? See [`firmware/README.md`](firmware/README.md).
+If you want the Arduino IDE, see [`firmware/README.md`](firmware/README.md).
 
 ## Firmware settings
 
