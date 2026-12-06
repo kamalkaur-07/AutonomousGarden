@@ -3,7 +3,7 @@
 // Each wake up: read the soil, water if it's dry, show it on screen, go back to sleep.
 
 #include <TFT_eSPI.h>
-#include <Preferences.h>     // saves stuff to flash so a reset doesn't erase it
+#include <Preferences.h>   // saves stuff to flash so a reset doesn't erase it
 #include <sys/time.h>
 #include "driver/gpio.h"
 #include "esp_sleep.h"
@@ -18,32 +18,32 @@
 const uint8_t SOIL_PIN[ZONES] = {32, 33};
 const uint8_t PUMP_PIN[ZONES] = {26, 27};
 #define PIN_SENSOR_PWR 25    // turns the soil sensors on and off
-#define PIN_BAT_ADC    36    // battery voltage, through a divider
-#define BAT_DIV_RATIO  2.0f
-#define PIN_BTN_R      35    // right button on the board
-#define PIN_BL          4    // screen backlight
+#define PIN_BAT_ADC 36       // battery voltage, through a divider
+#define BAT_DIV_RATIO 2.0f
+#define PIN_BTN_R 35         // right button on the board
+#define PIN_BL 4             // screen backlight
 
 // Raw readings in dry air and in water. These are just placeholders until I can calibrate real sensors.
 int calDry[ZONES] = {3000, 3000};
 int calWet[ZONES] = {1300, 1300};
 
 // watering rules!
-const int      MOIST_ON_PCT   = 35;         // start watering below this
-const int      MOIST_OFF_PCT  = 55;         // stop once it gets up to this
-const uint32_t PULSE_MS       = 5000;       // one pump burst
-const uint32_t SOAK_SLEEP_S   = 5 * 60;     // let the water sink in before checking again
+const int MOIST_ON_PCT = 35;                // start watering below this
+const int MOIST_OFF_PCT = 55;               // stop once it gets up to this
+const uint32_t PULSE_MS = 5000;             // one pump burst
+const uint32_t SOAK_SLEEP_S = 5 * 60;       // let the water sink in before checking again
 const uint32_t MAX_PUMP_MS_PER_DAY = 60000; // per zone, so a bad sensor can't flood anything
 
-// timing 
-const uint32_t SLEEP_S          = 30 * 60;  // normal gap between checks
-const uint32_t DAY_S            = 86400;
-const uint16_t BAT_LOCKOUT_MV   = 3600;     // below this: no pumping, no screen
+// timing
+const uint32_t SLEEP_S = 30 * 60;           // normal gap between checks
+const uint32_t DAY_S = 86400;
+const uint16_t BAT_LOCKOUT_MV = 3600;       // below this: no pumping, no screen
 const uint32_t SENSOR_SETTLE_MS = 200;
 
 #if DEMO_MODE
-  const uint32_t TIME_SCALE = 60;
+const uint32_t TIME_SCALE = 60;
 #else
-  const uint32_t TIME_SCALE = 1;
+const uint32_t TIME_SCALE = 1;
 #endif
 
 TFT_eSPI tft = TFT_eSPI();
@@ -51,21 +51,21 @@ Preferences prefs;
 bool displayOn = false;
 
 // RTC memory survives deep sleep (but not a reset)
-RTC_DATA_ATTR uint32_t dayStartS = 0;       // when the current "day" started
-RTC_DATA_ATTR uint32_t nextCheckS = 0;      // when the next watering check is due
+RTC_DATA_ATTR uint32_t dayStartS = 0;   // when the current "day" started
+RTC_DATA_ATTR uint32_t nextCheckS = 0;  // when the next watering check is due
 RTC_DATA_ATTR uint32_t pumpMsToday[ZONES];
-RTC_DATA_ATTR bool     watering[ZONES];
-RTC_DATA_ATTR bool     pumpedLastCheck[ZONES];
+RTC_DATA_ATTR bool watering[ZONES];
+RTC_DATA_ATTR bool pumpedLastCheck[ZONES];
 
 // fresh every wake up
-int   raw[ZONES];
+int raw[ZONES];
 float pct[ZONES];
-bool  fault[ZONES];
-bool  batOK = true;
-int   batMv = 0;
+bool fault[ZONES];
+bool batOK = true;
+int batMv = 0;
 uint32_t sleepPlanS = 0;
 
-// helpers 
+// helpers
 
 // The ESP32 clock keeps counting during deep sleep, so this tells me how much time really passed
 uint32_t nowS() {
@@ -83,7 +83,7 @@ void loadPumpTime() {
   if (prefs.getBytesLength("used") == sizeof pumpMsToday)
     prefs.getBytes("used", pumpMsToday, sizeof pumpMsToday);
   else
-    for (int z = 0; z < ZONES; z++) pumpMsToday[z] = 0;   // first ever boot
+    for (int z = 0; z < ZONES; z++) pumpMsToday[z] = 0; // first ever boot
 }
 
 // no room left today for another pulse
@@ -95,7 +95,7 @@ int batteryMv() { return (int)(analogReadMilliVolts(PIN_BAT_ADC) * BAT_DIV_RATIO
 int readMedian(uint8_t pin) {
   int s[9];
   for (int i = 0; i < 9; i++) { s[i] = analogRead(pin); delay(4); }
-  for (int i = 1; i < 9; i++) {             // insertion sort
+  for (int i = 1; i < 9; i++) { // insertion sort
     int k = s[i], j = i - 1;
     while (j >= 0 && s[j] > k) { s[j + 1] = s[j]; j--; }
     s[j + 1] = k;
@@ -106,9 +106,9 @@ int readMedian(uint8_t pin) {
 // turn raw readings into 0-100% moisture
 void computePct() {
   for (int z = 0; z < ZONES; z++) {
-    fault[z] = (raw[z] < 150 || raw[z] > 4000);   // probably unplugged or shorted
+    fault[z] = (raw[z] < 150 || raw[z] > 4000); // probably unplugged or shorted
     int span = calDry[z] - calWet[z];
-    if (span < 100) span = 100;                   // avoids dividing by ~0 with bad calibration
+    if (span < 100) span = 100; // avoids dividing by ~0 with bad calibration
     float p = (float)(calDry[z] - raw[z]) * 100.0f / span;
     pct[z] = constrain(p, 0.0f, 100.0f);
   }
@@ -129,7 +129,7 @@ void pulsePump(int z, uint32_t ms) {
   digitalWrite(PUMP_PIN[z], LOW);
 }
 
-// deciding when to water 
+// deciding when to water
 void runControl() {
   for (int z = 0; z < ZONES; z++) {
     pumpedLastCheck[z] = false;
@@ -149,7 +149,7 @@ void runControl() {
     if (watering[z] && batOK && !outOfBudget(z)) {
       // count it BEFORE pumping. if the pump browns out the board, it's already saved
       pumpMsToday[z] += PULSE_MS;
-      if (!savePumpTime()) continue;          // can't save it, so don't pump
+      if (!savePumpTime()) continue; // can't save it, so don't pump
       pulsePump(z, PULSE_MS);
       pumpedLastCheck[z] = true;
     }
@@ -160,8 +160,8 @@ void runControl() {
 uint32_t computeSleepS() {
   uint32_t s = SLEEP_S;
   for (int z = 0; z < ZONES; z++)
-    if (watering[z] && !fault[z] && !outOfBudget(z)) s = SOAK_SLEEP_S;  // mid watering, check sooner
-  if (!batOK) s = SLEEP_S;                                              // low battery, wake less
+    if (watering[z] && !fault[z] && !outOfBudget(z)) s = SOAK_SLEEP_S; // mid watering, check sooner
+  if (!batOK) s = SLEEP_S; // low battery, wake less
   s /= TIME_SCALE;
   return max(s, (uint32_t)5);
 }
@@ -169,7 +169,7 @@ uint32_t computeSleepS() {
 // screen
 void displayInit() {
   tft.init();
-  tft.setRotation(1);                       // 240 x 135 landscape
+  tft.setRotation(1); // 240 x 135 landscape
   tft.fillScreen(TFT_BLACK);
   digitalWrite(PIN_BL, HIGH);
   displayOn = true;
@@ -194,9 +194,9 @@ const char* zoneStatus(int z) {
 void drawBar(int x, int y, int w, int h, int p, uint16_t col) {
   tft.drawRoundRect(x, y, w, h, 3, TFT_DARKGREY);
   tft.fillRoundRect(x + 2, y + 2, (w - 4) * p / 100, h - 4, 2, col);
-  int xOn  = x + 2 + (w - 4) * MOIST_ON_PCT / 100;
+  int xOn = x + 2 + (w - 4) * MOIST_ON_PCT / 100;
   int xOff = x + 2 + (w - 4) * MOIST_OFF_PCT / 100;
-  tft.drawFastVLine(xOn,  y - 2, h + 4, TFT_WHITE);
+  tft.drawFastVLine(xOn, y - 2, h + 4, TFT_WHITE);
   tft.drawFastVLine(xOff, y - 2, h + 4, TFT_CYAN);
 }
 
@@ -235,7 +235,7 @@ void drawDashboard() {
   tft.drawString(b, 4, 116, 2);
 }
 
-// sleep 
+// sleep
 void goToSleep(uint32_t s) {
   // hold the outputs low so nothing turns on by itself while asleep
   for (int z = 0; z < ZONES; z++) {
@@ -248,9 +248,8 @@ void goToSleep(uint32_t s) {
   digitalWrite(PIN_BL, LOW);
   gpio_hold_en((gpio_num_t)PIN_BL);
   gpio_deep_sleep_hold_en();
-
   esp_sleep_enable_timer_wakeup((uint64_t)s * 1000000ULL);
-  esp_sleep_enable_ext0_wakeup(GPIO_NUM_35, 0);   // right button also wakes it
+  esp_sleep_enable_ext0_wakeup(GPIO_NUM_35, 0); // right button also wakes it
   Serial.printf("sleep %lus\n", (unsigned long)s);
   Serial.flush();
   esp_deep_sleep_start();
@@ -277,7 +276,7 @@ void setup() {
 
   // 2) why did we wake up?
   esp_sleep_wakeup_cause_t cause = esp_sleep_get_wakeup_cause();
-  bool coldBoot = (cause == ESP_SLEEP_WAKEUP_UNDEFINED);   // power on or reset
+  bool coldBoot = (cause == ESP_SLEEP_WAKEUP_UNDEFINED); // power on or reset
   uint32_t now = nowS();
 
   if (coldBoot) {
@@ -301,7 +300,7 @@ void setup() {
   readAllSensors();
 
   // 4) only water when a check is actually due. pressing the button early just shows
-  //    the screen, and after a reset it waits one soak period first
+  // the screen, and after a reset it waits one soak period first
   bool checkDue = !coldBoot && (cause == ESP_SLEEP_WAKEUP_TIMER || now >= nextCheckS);
   if (checkDue) {
     runControl();
@@ -309,10 +308,10 @@ void setup() {
   } else if (coldBoot) {
     sleepPlanS = max(SOAK_SLEEP_S / TIME_SCALE, (uint32_t)5);
   } else {
-    sleepPlanS = nextCheckS - now;            // finish the sleep we interrupted
+    sleepPlanS = nextCheckS - now; // finish the sleep we interrupted
   }
 
-  Serial.printf("bat=%dmV  Z1 raw=%d %.0f%% | Z2 raw=%d %.0f%% | water=%d/%d pumpMs=%lu/%lu\n",
+  Serial.printf("bat=%dmV Z1 raw=%d %.0f%% | Z2 raw=%d %.0f%% | water=%d/%d pumpMs=%lu/%lu\n",
                 batMv, raw[0], pct[0], raw[1], pct[1],
                 watering[0], watering[1], (unsigned long)pumpMsToday[0], (unsigned long)pumpMsToday[1]);
 
@@ -321,7 +320,7 @@ void setup() {
   if (batOK && (manual || SHOW_ON_TIMER_WAKE)) {
     displayInit();
     drawDashboard();
-    delay(manual ? 10000 : 3000);             // stays on longer if a person is looking
+    delay(manual ? 10000 : 3000); // stays on longer if a person is looking
   }
 
   // 6) back to sleep
@@ -330,4 +329,4 @@ void setup() {
   goToSleep(nextCheckS > t ? nextCheckS - t : 1);
 }
 
-void loop() {}   // never runs
+void loop() {} // never runs

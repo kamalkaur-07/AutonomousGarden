@@ -1,0 +1,19 @@
+item,part,qty,unit_price_usd,status,notes
+Microcontroller,LILYGO ESP32 T-Display,1,16,listed,Price from earlier BOM draft
+Soil moisture sensor,Capacitive soil moisture sensor,2,14,listed,Price from earlier BOM draft; confirm per-unit vs pack price
+Water pump,Submersible pump,2,10,listed,Confirm tubing diameter and operating voltage
+Pump switch,MOSFET module (IRF520 in current plan),2,7,needs review,IRF520 is not a logic-level part; see docs/open-questions.md
+Battery,3.7 V 3000 mAh LiPo,1,25,listed,Replaces AA holder in the revised circuit
+Charge controller,TP4056 USB-C solar charging module,1,8,listed,Check whether the module has over-discharge protection
+Solar panel,5 V 5 W outdoor panel,1,32,listed,Price from earlier BOM draft
+Voltage regulator,MCP1700 3.3 V,1,16,listed,Check current rating against measured peaks
+Resistor,27 kOhm (battery divider),1,6,listed,Check against BAT_DIV_RATIO in firmware
+Resistor,100 kOhm (battery divider),1,4,listed,Check against BAT_DIV_RATIO in firmware
+Capacitor,100 uF (decoupling),1,6,listed,Smooths spikes when the pump turns on
+Capacitor,100 nF (decoupling),1,7,listed,
+Diode,Flyback diode for each pump,2,,not yet listed,Needed across each pump
+Prototype board,PCB prototype board,1,8,listed,
+Connectors,Cable connectors,1,10,listed,
+Jumper wires,Jumper wires,1,7,listed,Confirm fit
+Wire,Silicone wire,1,10,listed,Confirm gauge
+Battery holder,Battery holder,1,10,probably dropped,Replaced by LiPo pack
